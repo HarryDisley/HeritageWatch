@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import type { Metadata } from "next";
-import { truncate } from "@/lib/seo";
+import { truncate, shareMeta } from "@/lib/seo";
 import {
   MEMBERSHIP_META,
   TREATY_ORDER,
@@ -29,6 +29,11 @@ export async function generateMetadata({
     title: `${country.name}: heritage treaty record`,
     description: truncate(country.summary),
     alternates: { canonical: `/countries/${slug}` },
+    ...shareMeta(
+      `${country.name}: heritage treaty record`,
+      truncate(country.summary),
+      `/countries/${slug}`,
+    ),
   };
 }
 
@@ -62,13 +67,13 @@ export default async function CountryPage({
   );
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-12">
+    <main id="main-content" className="mx-auto max-w-3xl px-6 py-12">
       <Link href="/countries" className="text-sm text-blue-700 hover:underline">
         &larr; All countries
       </Link>
 
       <header className="mt-4">
-        <h1 className="text-3xl font-bold text-neutral-900">{country.name}</h1>
+        <h1 className="text-3xl font-semibold leading-tight text-blue-900 sm:text-4xl">{country.name}</h1>
         <p className="mt-1 text-neutral-600">
           {country.region} &middot; ISO {country.isoCode}
         </p>

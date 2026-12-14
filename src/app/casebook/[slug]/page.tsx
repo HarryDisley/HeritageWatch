@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import type { Metadata } from "next";
-import { truncate } from "@/lib/seo";
+import { truncate, shareMeta } from "@/lib/seo";
 import {
   CASE_TYPE_LABELS,
   SOURCE_TIER_LABELS,
@@ -48,6 +48,7 @@ export async function generateMetadata({
     title: c.title,
     description: truncate(c.summary),
     alternates: { canonical: `/casebook/${slug}` },
+    ...shareMeta(c.title, truncate(c.summary), `/casebook/${slug}`),
   };
 }
 
@@ -86,13 +87,13 @@ export default async function CasePage({
   const hasRelated = c.countries.length > 0 || c.sites.length > 0;
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-12">
+    <main id="main-content" className="mx-auto max-w-3xl px-6 py-12">
       <Link href="/casebook" className="text-sm text-blue-700 hover:underline">
         &larr; Casebook
       </Link>
 
       <header className="mt-4">
-        <h1 className="text-3xl font-bold text-neutral-900">{c.title}</h1>
+        <h1 className="text-3xl font-semibold leading-tight text-blue-900 sm:text-4xl">{c.title}</h1>
         <p className="mt-1 text-neutral-600">
           {CASE_TYPE_LABELS[c.caseType]} &middot; {c.body}
           {c.caseReference && <> &middot; {c.caseReference}</>}

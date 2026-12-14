@@ -1,12 +1,13 @@
 "use client";
 
-// The search box and filter controls shown in the homepage drawer.
+// The search box and filter controls in the homepage panel. (Status is
+// filtered by the clickable status bar above this, in HomeShell.)
 //
 // This component is "controlled": it owns no state of its own. The parent
 // (HomeShell) holds the current filters and passes them in, along with
 // functions to change them. That way the map, the list and these controls
 // can never disagree about what is selected.
-import { STATUS_META, THREAT_CATEGORY_LABELS } from "@/lib/display";
+import { THREAT_CATEGORY_LABELS } from "@/lib/display";
 import { REGION_GROUPS } from "@/lib/regions";
 import type { SiteStatus, ThreatCategoryType } from "@prisma/client";
 
@@ -23,13 +24,6 @@ export const EMPTY_FILTERS: Filters = {
   threats: [],
   region: "",
 };
-
-const STATUS_ORDER: SiteStatus[] = [
-  "SAFE",
-  "MODERATE_CONCERN",
-  "HIGH_CONCERN",
-  "CRITICAL_CONCERN",
-];
 
 const THREAT_ORDER: ThreatCategoryType[] = [
   "ARMED_CONFLICT",
@@ -64,7 +58,7 @@ export default function SiteFilters({
   total: number;
 }) {
   return (
-    <section aria-label="Search and filter sites" className="mt-4">
+    <section aria-label="Search and filter sites">
       <label htmlFor="site-search" className="sr-only">
         Search sites by name or country
       </label>
@@ -74,42 +68,14 @@ export default function SiteFilters({
         value={filters.query}
         onChange={(e) => onChange({ ...filters, query: e.target.value })}
         placeholder="Search by site or country"
-        className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-500 focus:outline-none focus:ring-2 focus:ring-neutral-300"
+        className="w-full rounded-lg border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-500 focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-200"
       />
 
-      <fieldset className="mt-3">
-        <legend className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
-          Status
-        </legend>
-        <div className="mt-1.5 flex flex-wrap gap-1.5">
-          {STATUS_ORDER.map((status) => {
-            const on = filters.statuses.includes(status);
-            return (
-              <button
-                key={status}
-                type="button"
-                aria-pressed={on}
-                onClick={() =>
-                  onChange({ ...filters, statuses: toggle(filters.statuses, status) })
-                }
-                className={`rounded-full border px-2.5 py-1 text-xs font-medium transition ${
-                  on
-                    ? `${STATUS_META[status].badgeClass} ring-2 ring-neutral-800`
-                    : "border-neutral-300 bg-white text-neutral-600 hover:bg-neutral-50"
-                }`}
-              >
-                {STATUS_META[status].label}
-              </button>
-            );
-          })}
-        </div>
-      </fieldset>
-
-      <fieldset className="mt-3">
-        <legend className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+      <fieldset className="mt-4">
+        <legend className="text-sm font-medium text-neutral-800">
           Threat type
         </legend>
-        <div className="mt-1.5 flex flex-wrap gap-1.5">
+        <div className="mt-2 flex flex-wrap gap-2">
           {THREAT_ORDER.map((threat) => {
             const on = filters.threats.includes(threat);
             return (
@@ -120,10 +86,10 @@ export default function SiteFilters({
                 onClick={() =>
                   onChange({ ...filters, threats: toggle(filters.threats, threat) })
                 }
-                className={`rounded-full border px-2.5 py-1 text-xs font-medium transition ${
+                className={`min-h-9 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
                   on
-                    ? "border-neutral-800 bg-neutral-800 text-white"
-                    : "border-neutral-300 bg-white text-neutral-600 hover:bg-neutral-50"
+                    ? "border-blue-700 bg-blue-700 text-white"
+                    : "border-neutral-300 bg-white text-neutral-700 hover:border-neutral-400 hover:bg-neutral-50"
                 }`}
               >
                 {THREAT_CATEGORY_LABELS[threat]}
@@ -133,10 +99,10 @@ export default function SiteFilters({
         </div>
       </fieldset>
 
-      <div className="mt-3">
+      <div className="mt-4">
         <label
           htmlFor="region-filter"
-          className="text-xs font-semibold uppercase tracking-wide text-neutral-500"
+          className="text-sm font-medium text-neutral-800"
         >
           Region
         </label>
@@ -144,7 +110,7 @@ export default function SiteFilters({
           id="region-filter"
           value={filters.region}
           onChange={(e) => onChange({ ...filters, region: e.target.value })}
-          className="mt-1.5 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:border-neutral-500 focus:outline-none focus:ring-2 focus:ring-neutral-300"
+          className="mt-2 w-full rounded-lg border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-900 focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-200"
         >
           <option value="">All regions</option>
           {REGION_GROUPS.map((region) => (
@@ -155,7 +121,7 @@ export default function SiteFilters({
         </select>
       </div>
 
-      <div className="mt-3 flex items-center justify-between text-xs text-neutral-600">
+      <div className="mt-4 flex items-center justify-between text-sm text-neutral-600">
         {/* aria-live makes screen readers announce the new count when the
             filters change, so the result isn't only visible on screen. */}
         <span aria-live="polite">
@@ -165,7 +131,7 @@ export default function SiteFilters({
           <button
             type="button"
             onClick={() => onChange(EMPTY_FILTERS)}
-            className="font-medium text-blue-700 hover:underline"
+            className="font-medium text-blue-700 underline-offset-4 hover:underline"
           >
             Clear filters
           </button>

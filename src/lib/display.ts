@@ -26,22 +26,42 @@ export const STATUS_META: Record<
   },
   MODERATE_CONCERN: {
     label: "Moderate Concern",
-    badgeClass: "bg-amber-100 text-amber-800 border-amber-300",
+    badgeClass: "bg-yellow-100 text-yellow-900 border-yellow-400",
     description:
       "Conservation or other pressures are documented, but without imminent risk to the site.",
   },
   HIGH_CONCERN: {
     label: "High Concern",
-    badgeClass: "bg-orange-100 text-orange-800 border-orange-300",
+    badgeClass: "bg-orange-100 text-orange-900 border-orange-400",
     description:
       "Serious, currently active threats are documented, or major historical damage remains substantially unrepaired.",
   },
   CRITICAL_CONCERN: {
     label: "Critical Concern",
-    badgeClass: "bg-red-100 text-red-800 border-red-300",
+    badgeClass: "bg-rose-100 text-rose-900 border-rose-400",
     description:
       "Severe, currently active threats to the site's survival are documented by credible sources.",
   },
+};
+
+// Solid colours for map markers, tally bars and list markers. The four hues
+// were chosen to differ in hue AND brightness (yellow is light, crimson is
+// dark), so orange and red can't be mistaken for each other. One mapping
+// for the whole site so "red means Critical Concern" is always true. Color is
+// never the only signal: every use sits next to the status's text label.
+export const STATUS_HEX: Record<SiteStatus, string> = {
+  SAFE: "#12a150", // green
+  MODERATE_CONCERN: "#f5c400", // yellow
+  HIGH_CONCERN: "#f26a0a", // orange
+  CRITICAL_CONCERN: "#b5123e", // deep crimson: darker and bluer than the orange
+};
+
+// Pale versions of the same colours, for panels and tiles behind text.
+export const STATUS_TINT: Record<SiteStatus, string> = {
+  SAFE: "#e3f6ea",
+  MODERATE_CONCERN: "#fff6c9",
+  HIGH_CONCERN: "#ffe6d2",
+  CRITICAL_CONCERN: "#fbdde6",
 };
 
 export const CONFIDENCE_META: Record<

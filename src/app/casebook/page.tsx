@@ -34,11 +34,11 @@ export default async function CasebookPage() {
   }));
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-12">
+    <main id="main-content" className="mx-auto max-w-3xl px-6 py-12">
       <Link href="/" className="text-sm text-blue-700 hover:underline">
         &larr; Map
       </Link>
-      <h1 className="mt-4 text-3xl font-bold text-neutral-900">Casebook</h1>
+      <h1 className="mt-4 text-4xl font-semibold leading-tight text-blue-900 sm:text-5xl">Casebook</h1>
       <p className="mt-2 leading-relaxed text-neutral-700">
         Court cases and international decisions where heritage and law meet,
         written in plain language. Each entry separates what the official record

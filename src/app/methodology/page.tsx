@@ -24,11 +24,11 @@ const DPI_ORDER: DpiTier[] = ["EXTENSIVE", "MODERATE", "LIMITED", "MINIMAL"];
 
 export default function MethodologyPage() {
   return (
-    <main className="mx-auto max-w-3xl px-6 py-12">
+    <main id="main-content" className="mx-auto max-w-3xl px-6 py-12">
       <Link href="/" className="text-sm text-blue-700 hover:underline">
         &larr; Map
       </Link>
-      <h1 className="mt-4 text-3xl font-bold text-neutral-900">Methodology</h1>
+      <h1 className="mt-4 text-4xl font-semibold leading-tight text-blue-900 sm:text-5xl">Methodology</h1>
       <p className="mt-4 text-lg leading-relaxed text-neutral-700">
         Every status on Standing is based on documented evidence from
         named sources, and every classification is reviewed and personally
@@ -211,6 +211,11 @@ export default function MethodologyPage() {
             </div>
           ))}
         </div>
+        <p className="mt-3 text-sm">
+          <Link href="/dpi" className="font-medium text-blue-700 hover:underline">
+            Read the full Digital Preservation Index explainer
+          </Link>
+        </p>
         <p className="mt-3 text-sm text-neutral-500">
           This measures what&apos;s publicly findable, not how important or
           well-cared-for a site is — a site with Limited documentation may

@@ -1,15 +1,21 @@
 "use client";
 
-// The full-screen layout for the homepage: the map fills the viewport, and
-// everything else (the intro blurb, stats, the site list, links to the
-// methodology page) lives in a "drawer" - a panel that's hidden off-screen
-// by default and slides in over the map when opened. This is the same
-// pattern most mobile apps use for their main menu.
+// The home page: a side panel (what Standing is, the status bar, filters,
+// the list of sites) next to the map.
+//
+// Design decision, in plain terms: before, the map was full-screen and
+// everything else hid in a slide-out drawer, so a first-time visitor saw a
+// map with no explanation. Now the explanation, the filters and the list sit
+// beside the map on large screens. On phones there isn't room for both, so
+// the panel and the map take turns, with a button to switch between them.
+//
+// The map is always kept mounted underneath (the panel just covers it on
+// phones). A hidden map would be created at zero size and render grey.
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import SiteMap from "./SiteMapLoader";
 import type { MapSite } from "./SiteMap";
-import { STATUS_META } from "@/lib/display";
+import { STATUS_META, STATUS_HEX, STATUS_TINT } from "@/lib/display";
 import SiteFilters, { EMPTY_FILTERS, type Filters } from "./SiteFilters";
 import type { SiteStatus } from "@prisma/client";
 
@@ -21,16 +27,27 @@ const STATUS_ORDER: SiteStatus[] = [
 ];
 
 export default function HomeShell({ sites }: { sites: MapSite[] }) {
-  const [open, setOpen] = useState(false);
+  const [view, setView] = useState<"panel" | "map">("panel");
+  // Tablet-width and larger screens only: whether the side panel is folded away.
+  const [collapsed, setCollapsed] = useState(false);
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
 
-  // The sites that match every active filter. useMemo means this is only
-  // recalculated when `sites` or `filters` change, not on every render
-  // (for example when the drawer opens or closes).
-  //
-  // Rule: within one group (e.g. two statuses) a site matches if it fits
-  // ANY of them; across groups (status AND threat AND region AND search)
-  // it must fit ALL of them. An empty group means "no restriction".
+  // Counts per status for the whole dataset (not the filtered one), so the
+  // bar always shows the full picture and doubles as the status filter.
+  const counts = useMemo(() => {
+    const c: Record<SiteStatus, number> = {
+      SAFE: 0,
+      MODERATE_CONCERN: 0,
+      HIGH_CONCERN: 0,
+      CRITICAL_CONCERN: 0,
+    };
+    for (const site of sites) if (site.status) c[site.status] += 1;
+    return c;
+  }, [sites]);
+
+  // Within one group (e.g. two statuses) a site matches if it fits ANY of
+  // them; across groups (status AND threat AND region AND search) it must
+  // fit ALL of them. An empty group means "no restriction".
   const visibleSites = useMemo(() => {
     const q = filters.query.trim().toLowerCase();
     return sites.filter((site) => {
@@ -42,217 +59,276 @@ export default function HomeShell({ sites }: { sites: MapSite[] }) {
     });
   }, [sites, filters]);
 
-  // Adds a class to <body> only while this component is mounted (i.e.
-  // only on the homepage), and removes it on unmount. See the
-  // `.map-fullscreen` rule in globals.css for what it does and why it's
-  // scoped this way rather than applied to every page.
+  // Stops the page behind the map from rubber-banding (see globals.css).
   useEffect(() => {
     document.body.classList.add("map-fullscreen");
     return () => document.body.classList.remove("map-fullscreen");
   }, []);
 
-  // Lets the Escape key close the drawer, same as most dialogs/menus -
-  // closes over `open` via the dependency array so it only listens while
-  // the drawer is actually open.
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open]);
+  const toggleStatus = (status: SiteStatus) =>
+    setFilters((f) => ({
+      ...f,
+      statuses: f.statuses.includes(status)
+        ? f.statuses.filter((s) => s !== status)
+        : [...f.statuses, status],
+    }));
 
-  const counts: Record<SiteStatus, number> = {
-    SAFE: 0,
-    MODERATE_CONCERN: 0,
-    HIGH_CONCERN: 0,
-    CRITICAL_CONCERN: 0,
-  };
-  for (const site of sites) {
-    if (site.status) counts[site.status] += 1;
-  }
+  const total = sites.length;
 
   return (
-    <div className="fixed inset-0 overflow-hidden">
-      <SiteMap sites={visibleSites} />
-
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label="Open menu"
-        className="absolute left-4 top-4 z-[1000] rounded-lg border border-neutral-200 bg-white/95 p-3 shadow-lg backdrop-blur hover:bg-white"
+    <div className="fixed inset-x-0 bottom-0 top-14">
+      {/* ---------- Map (always mounted) ---------- */}
+      <div
+        className={`absolute inset-0 ${collapsed ? "md:left-0" : "md:left-[22rem] lg:left-[26rem]"}`}
       >
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 20 20"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
+        <SiteMap sites={visibleSites} />
+
+        {/* Legend on the map itself, so the colours are explained even when
+            the panel is hidden on a phone. */}
+        <ul
+          aria-label="Map legend"
+          className="absolute bottom-8 left-3 z-[1000] space-y-1 rounded-lg border border-neutral-200 bg-white/95 px-3 py-2 text-xs text-neutral-800 shadow-sm backdrop-blur"
         >
-          <path d="M3 5h14M3 10h14M3 15h14" />
-        </svg>
-      </button>
+          {STATUS_ORDER.map((status) => (
+            <li key={status} className="flex items-center gap-2">
+              <span
+                aria-hidden="true"
+                className="inline-block size-2.5 rounded-full"
+                style={{ background: STATUS_HEX[status] }}
+              />
+              {STATUS_META[status].label}
+            </li>
+          ))}
+        </ul>
+      </div>
 
-      {/* Backdrop: dims the map and closes the drawer on click, same as a
-          modal dialog. */}
-      {open && (
-        <div
-          className="fixed inset-0 z-[1100] bg-black/40"
-          onClick={() => setOpen(false)}
-          aria-hidden="true"
-        />
-      )}
-
-      <aside
-        role="dialog"
-        aria-modal="true"
-        aria-label="Standing menu"
-        className={`fixed left-0 top-0 z-[1200] h-full w-80 max-w-[85vw] overflow-y-auto bg-white shadow-2xl transition-transform duration-300 ${
-          open ? "translate-x-0" : "-translate-x-full"
-        }`}
+      {/* ---------- Panel ---------- */}
+      <div
+        id="main-content"
+        tabIndex={-1}
+        className={`absolute inset-y-0 left-0 z-[1100] w-full overflow-y-auto border-r border-neutral-200 bg-background md:w-[22rem] lg:w-[26rem] ${
+          view === "map" ? "max-md:hidden" : ""
+        } ${collapsed ? "md:hidden" : "md:block"}`}
       >
-        <div className="flex items-center justify-between border-b border-neutral-200 p-4">
-          <div>
-            <h1 className="text-xl font-bold text-neutral-900">Standing</h1>
-            <p className="text-xs text-neutral-500">
-              Heritage, law and state commitments
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setOpen(false)}
-            aria-label="Close menu"
-            className="rounded p-1 text-neutral-500 hover:bg-neutral-100"
-          >
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 20 20"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-            >
-              <path d="M5 5l10 10M15 5L5 15" />
-            </svg>
-          </button>
-        </div>
-
-        <div className="p-4">
-          <p className="text-sm leading-relaxed text-neutral-600">
-            An open-source, educational platform for understanding threats to
-            cultural heritage sites around the world, and the laws, treaties
-            and cases meant to protect them. Every site status here is based
-            on documented evidence from named sources, never a prediction or
-            a numerical risk score.
+        <div className="pb-28 md:pb-8">
+         <div className="bg-gradient-to-b from-blue-100 to-background px-5 pb-6 pt-7">
+          <h1 className="text-[2rem] font-semibold leading-tight text-blue-900">
+            Where the world&rsquo;s heritage stands
+          </h1>
+          <p className="mt-3 font-serif text-[1.1rem] leading-relaxed text-neutral-800">
+            The documented condition of {total} cultural heritage sites, the
+            treaties meant to protect them, and the cases that test those
+            promises. Every status links to its sources. None is a prediction
+            or a score.
           </p>
-
-          {/* Law and cases card: placed right under the intro so it is the
-              first thing after the description, not buried in the link list. */}
-          <div className="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-3">
-            <h2 className="text-sm font-semibold text-neutral-900">
-              Law and cases
-            </h2>
-            <p className="mt-1 text-xs leading-relaxed text-neutral-700">
-              See which countries have joined the key heritage treaties, and
-              read cases where heritage and law meet.
-            </p>
-            <div className="mt-2 flex gap-3 text-sm font-medium">
-              <Link href="/countries" className="text-blue-700 hover:underline">
-                Countries &rarr;
-              </Link>
-              <Link href="/casebook" className="text-blue-700 hover:underline">
-                Casebook &rarr;
-              </Link>
-            </div>
-          </div>
-
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3">
-              <div className="text-2xl font-semibold text-neutral-900">
-                {sites.length}
-              </div>
-              <div className="text-xs text-neutral-600">Sites Tracked</div>
-            </div>
-            {STATUS_ORDER.map((status) => (
-              <div
-                key={status}
-                className={`rounded-lg border p-3 ${STATUS_META[status].badgeClass}`}
-              >
-                <div className="text-2xl font-semibold">{counts[status]}</div>
-                <div className="text-xs">{STATUS_META[status].label}</div>
-              </div>
-            ))}
-          </div>
-
-          <SiteFilters
-            filters={filters}
-            onChange={setFilters}
-            shown={visibleSites.length}
-            total={sites.length}
-          />
-
-          <nav className="mt-4 flex flex-col gap-2 border-y border-neutral-200 py-4 text-sm">
-            <Link href="/countries" className="text-blue-700 hover:underline">
-              Countries
-            </Link>
-            <Link href="/casebook" className="text-blue-700 hover:underline">
-              Casebook
-            </Link>
-            <Link href="/methodology" className="text-blue-700 hover:underline">
-              Methodology
-            </Link>
-            <Link href="/about" className="text-blue-700 hover:underline">
-              About
-            </Link>
-            <a
-              href="https://github.com/HarryDisley/HeritageWatch"
-              className="text-blue-700 hover:underline"
+          <p className="mt-2 text-sm">
+            <Link
+              href="/methodology"
+              className="font-medium text-blue-700 underline-offset-4 hover:underline"
             >
-              Source on GitHub
-            </a>
-          </nav>
+              How statuses are decided
+            </Link>
+          </p>
+         </div>
+         <div className="px-5">
 
-          <h2 className="mt-4 text-xs font-semibold uppercase tracking-wide text-neutral-500">
-            Sites ({visibleSites.length})
+          {/* ---- Status bar: the tally AND the status filter ---- */}
+          <section aria-label="Sites by status" className="mt-2">
+            <div
+              className="flex h-3 w-full overflow-hidden rounded-full bg-neutral-200"
+              aria-hidden="true"
+            >
+              {STATUS_ORDER.map((status) =>
+                counts[status] > 0 ? (
+                  <div
+                    key={status}
+                    className="h-full cursor-pointer border-r-2 border-background last:border-r-0"
+                    style={{
+                      width: `${(counts[status] / Math.max(total, 1)) * 100}%`,
+                      background: STATUS_HEX[status],
+                      opacity:
+                        filters.statuses.length === 0 ||
+                        filters.statuses.includes(status)
+                          ? 1
+                          : 0.25,
+                    }}
+                    onClick={() => toggleStatus(status)}
+                  />
+                ) : null,
+              )}
+            </div>
+            <ul className="mt-3 grid grid-cols-2 gap-2">
+              {STATUS_ORDER.map((status) => {
+                const on = filters.statuses.includes(status);
+                return (
+                  <li key={status}>
+                    <button
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => toggleStatus(status)}
+                      style={{ background: STATUS_TINT[status] }}
+                      className={`flex w-full items-center gap-2.5 rounded-lg border-2 px-3 py-2.5 text-left text-sm transition-colors ${
+                        on
+                          ? "border-neutral-900"
+                          : "border-transparent hover:border-neutral-400"
+                      }`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="size-3 shrink-0 rounded-full"
+                        style={{ background: STATUS_HEX[status] }}
+                      />
+                      <span className="min-w-0 flex-1 leading-tight text-neutral-800">
+                        {STATUS_META[status].label}
+                      </span>
+                      <span className="font-semibold tabular-nums text-neutral-900">
+                        {counts[status]}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+
+          <div className="mt-6">
+            <SiteFilters
+              filters={filters}
+              onChange={setFilters}
+              shown={visibleSites.length}
+              total={total}
+            />
+          </div>
+
+          {/* ---- The list ---- */}
+          <h2 className="mt-7 text-xl font-semibold text-neutral-900">
+            Sites
           </h2>
-          <ul className="mt-2 divide-y divide-neutral-100">
+          <ul className="mt-2 divide-y divide-neutral-200 border-y border-neutral-200">
             {visibleSites.map((site) => (
-              <li key={site.slug} className="py-2">
+              <li key={site.slug}>
                 <Link
                   href={`/sites/${site.slug}`}
-                  className="font-medium text-neutral-900 hover:underline"
+                  className="group flex items-start gap-3 py-3"
                 >
-                  {site.name}
-                </Link>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-neutral-500">{site.country}</span>
-                  {site.status && (
-                    <span
-                      className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-medium ${STATUS_META[site.status].badgeClass}`}
-                    >
-                      {STATUS_META[site.status].label}
+                  <span
+                    aria-hidden="true"
+                    className="mt-1.5 size-3 shrink-0 rounded-full"
+                    style={{
+                      background: site.status
+                        ? STATUS_HEX[site.status]
+                        : "#98a39b",
+                    }}
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-medium leading-snug text-neutral-900 group-hover:underline">
+                      {site.name}
                     </span>
-                  )}
-                </div>
+                    <span className="block text-sm text-neutral-600">
+                      {site.country}
+                      {site.status && (
+                        <>
+                          {" "}
+                          <span aria-hidden="true">&middot;</span>{" "}
+                          {STATUS_META[site.status].label}
+                        </>
+                      )}
+                    </span>
+                  </span>
+                </Link>
               </li>
             ))}
-            {sites.length === 0 && (
-              <li className="py-2 text-sm text-neutral-500">
+            {total === 0 && (
+              <li className="py-3 text-sm text-neutral-600">
                 No sites in the database yet.
               </li>
             )}
-            {sites.length > 0 && visibleSites.length === 0 && (
-              <li className="py-2 text-sm text-neutral-500">
-                No sites match these filters.
+            {total > 0 && visibleSites.length === 0 && (
+              <li className="py-3 text-sm text-neutral-600">
+                No sites match these filters. Try clearing one.
               </li>
             )}
           </ul>
+
+          {/* ---- Beyond sites ---- */}
+          <div className="mt-8 grid gap-3">
+            <Link
+              href="/countries"
+              className="rounded-lg border border-blue-200 bg-blue-50 p-4 transition-colors hover:border-blue-700 hover:bg-blue-100"
+            >
+              <span className="block font-serif text-lg font-semibold text-neutral-900">
+                Countries
+              </span>
+              <span className="mt-1 block text-sm text-neutral-600">
+                Which heritage treaties each country has joined, with a link to
+                the official register for every entry.
+              </span>
+            </Link>
+            <Link
+              href="/casebook"
+              className="rounded-lg border border-blue-200 bg-blue-50 p-4 transition-colors hover:border-blue-700 hover:bg-blue-100"
+            >
+              <span className="block font-serif text-lg font-semibold text-neutral-900">
+                Casebook
+              </span>
+              <span className="mt-1 block text-sm text-neutral-600">
+                Plain-language summaries of cases where heritage and law meet.
+              </span>
+            </Link>
+            <Link
+              href="/dpi"
+              className="rounded-lg border border-blue-200 bg-blue-50 p-4 transition-colors hover:border-blue-700 hover:bg-blue-100"
+            >
+              <span className="block font-serif text-lg font-semibold text-neutral-900">
+                Digital Preservation Index
+              </span>
+              <span className="mt-1 block text-sm text-neutral-600">
+                How well each site has been documented online, in case the
+                worst happens.
+              </span>
+            </Link>
+          </div>
+         </div>
         </div>
-      </aside>
+      </div>
+
+      {/* Small arrow tab on the panel's edge: collapses or reopens the panel.
+          It sits outside the map so nothing can cover it. */}
+      <button
+        type="button"
+        onClick={() => setCollapsed((c) => !c)}
+        aria-expanded={!collapsed}
+        aria-controls="main-content"
+        aria-label={collapsed ? "Show side panel" : "Hide side panel"}
+        title={collapsed ? "Show side panel" : "Hide side panel"}
+        className={`absolute top-1/2 z-[1250] hidden h-16 w-7 -translate-y-1/2 items-center justify-center rounded-r-lg border border-l-0 border-neutral-300 bg-white text-neutral-800 shadow-lg hover:bg-blue-50 md:flex ${
+          collapsed ? "left-0" : "md:left-[22rem] lg:left-[26rem]"
+        }`}
+      >
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.25"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          className={collapsed ? "rotate-180" : ""}
+        >
+          <path d="M10 3 5 8l5 5" />
+        </svg>
+      </button>
+
+      {/* ---------- Phone-only switch between panel and map ---------- */}
+      <button
+        type="button"
+        onClick={() => setView(view === "map" ? "panel" : "map")}
+        className="fixed bottom-5 left-1/2 z-[1300] -translate-x-1/2 rounded-full bg-neutral-900 px-5 py-3 text-sm font-medium text-white shadow-lg md:hidden"
+      >
+        {view === "map" ? "Show list and filters" : "Show map"}
+      </button>
     </div>
   );
 }

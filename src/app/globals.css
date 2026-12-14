@@ -1,39 +1,159 @@
 @import "tailwindcss";
 
+/* ---------------------------------------------------------------------
+   Design tokens
+   Standing's look: survey-paper stone, deep ink, and verdigris (the green
+   of aged bronze, which is what old monuments and roofs turn). The four
+   status colours are the only strong colours on the site, so they always
+   mean "status" and nothing else.
+
+   Why override Tailwind's colour scales instead of editing every page:
+   the pages already use classes like text-neutral-700 and text-blue-700.
+   Redefining those scales here re-skins the whole site from one file, and
+   keeps the pages' markup unchanged. Trade-off: the class name "blue" now
+   means verdigris, which is slightly confusing, so it is noted here.
+   --------------------------------------------------------------------- */
+@theme {
+  /* Neutrals: a cool, slightly green-grey "stone" */
+  --color-neutral-50: #f7f8f6;
+  --color-neutral-100: #eef1ed;
+  --color-neutral-200: #dde2dc;
+  --color-neutral-300: #c5ccc4;
+  --color-neutral-400: #98a39b;
+  --color-neutral-500: #5b6762;
+  --color-neutral-600: #47524e;
+  --color-neutral-700: #343e3b;
+  --color-neutral-800: #222b29;
+  --color-neutral-900: #141c1b;
+
+  /* "blue" scale = verdigris accent (links, focus, selected states) */
+  --color-blue-50: #edf6f4;
+  --color-blue-100: #d6ebe7;
+  --color-blue-200: #b0d6d0;
+  --color-blue-300: #82bab2;
+  --color-blue-600: #1f7a71;
+  --color-blue-700: #16615a;
+  --color-blue-800: #114b46;
+  --color-blue-900: #0d3935;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f3f5f2;
+  --foreground: #141c1b;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-hanken);
+  --font-serif: var(--font-newsreader);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-hanken), system-ui, sans-serif;
+  text-rendering: optimizeLegibility;
 }
 
-/* Applied only on the full-screen map homepage (HomeShell adds this class
-   to <body> itself while mounted, and removes it when you navigate away).
-   Without it, some browsers still let the page "rubber-band" past its
-   edges on a scroll gesture (macOS's elastic overscroll bounce), which
-   briefly reveals blank space behind the fixed map and looks like the map
-   is cutting off. This is scoped to a class, not applied to every page,
-   because the methodology and site-profile pages are normal scrolling
-   pages and need to stay scrollable. */
+/* Headings use the serif; everything else stays in the sans. */
+h1,
+h2,
+h3 {
+  font-family: var(--font-newsreader), Georgia, serif;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+/* Visible keyboard focus everywhere (not just on some controls). */
+:focus-visible {
+  outline: 2px solid #16615a;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Skip link: first thing a keyboard or screen-reader user reaches. */
+.skip-link {
+  position: absolute;
+  left: 0.75rem;
+  top: -4rem;
+  z-index: 3000;
+  background: #141c1b;
+  color: #fff;
+  padding: 0.5rem 0.9rem;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  transition: top 0.15s;
+}
+.skip-link:focus {
+  top: 0.75rem;
+}
+
+/* Home page: the map fills the space under the header, so the page itself
+   must not scroll or rubber-band behind it. Added to <body> by HomeShell
+   only while it is mounted. */
 body.map-fullscreen {
   overflow: hidden;
   overscroll-behavior: none;
+}
+
+/* ---------------- Map popups (Leaflet) ---------------- */
+.leaflet-container {
+  font-family: var(--font-hanken), system-ui, sans-serif;
+}
+.leaflet-popup-content-wrapper {
+  border-radius: 10px;
+  box-shadow: 0 6px 24px rgba(20, 28, 27, 0.22);
+  padding: 2px;
+}
+.leaflet-popup-content {
+  margin: 12px 14px;
+}
+.leaflet-popup-content a {
+  color: #16615a;
+}
+.leaflet-bar a {
+  color: #141c1b;
+}
+
+/* Slightly softer map colours, and a small shadow under every marker so the
+   status dots stay readable on green, brown or blue terrain. */
+.map-tint {
+  filter: saturate(0.9) contrast(1.02);
+}
+.leaflet-marker-pane svg path.leaflet-interactive {
+  filter: drop-shadow(0 1px 2px rgba(20, 28, 27, 0.55));
+}
+
+/* Critical Concern markers get a slow halo so the most urgent sites are
+   findable at a glance. It is motion that carries meaning, and it stops
+   for people who ask their system to reduce motion. */
+@keyframes standing-halo {
+  0% {
+    stroke-opacity: 0.55;
+    stroke-width: 2px;
+  }
+  100% {
+    stroke-opacity: 0;
+    stroke-width: 14px;
+  }
+}
+.marker-critical {
+  animation: standing-halo 2.8s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

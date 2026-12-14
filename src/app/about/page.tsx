@@ -8,12 +8,12 @@ export const metadata = {
 
 export default function AboutPage() {
   return (
-    <main className="mx-auto max-w-3xl px-6 py-12">
+    <main id="main-content" className="mx-auto max-w-3xl px-6 py-12">
       <Link href="/" className="text-sm text-blue-700 hover:underline">
         &larr; Map
       </Link>
-      <h1 className="mt-4 text-3xl font-bold text-neutral-900">About Standing</h1>
-      <p className="mt-4 text-lg leading-relaxed text-neutral-700">
+      <h1 className="mt-4 text-4xl font-semibold text-blue-900 sm:text-5xl">About Standing</h1>
+      <p className="mt-4 font-serif text-xl leading-relaxed text-neutral-800">
         Standing is an open-source atlas of heritage, law and state
         commitments. It connects three things that are usually scattered
         across many websites: the condition of cultural heritage sites, what
@@ -38,6 +38,12 @@ export default function AboutPage() {
           What you can do here
         </h2>
         <ul className="mt-3 list-disc space-y-2 pl-5 text-neutral-700">
+          <li>
+            <Link href="/dpi" className="text-blue-700 hover:underline">
+              See how well sites are documented
+            </Link>{" "}
+            online, in case the worst happens.
+          </li>
           <li>
             <Link href="/" className="text-blue-700 hover:underline">
               Explore sites
@@ -87,6 +93,56 @@ export default function AboutPage() {
           were not allowed to publish anything or decide any classification.
           Factual claims must be traceable to the cited sources, and the
           author makes every final decision.
+        </p>
+      </section>
+
+      <section className="mt-10">
+        <h2 className="text-xl font-semibold text-neutral-900">
+          Known limitations
+        </h2>
+        <p className="mt-2 leading-relaxed text-neutral-700">
+          Standing is careful, not complete. These are the limits worth knowing
+          before you rely on it:
+        </p>
+        <ul className="mt-3 list-disc space-y-2 pl-5 text-neutral-700">
+          <li>
+            <strong>A selection, not a census.</strong> It covers a chosen set
+            of sites, not every heritage site or even every World Heritage
+            property.
+          </li>
+          <li>
+            <strong>Snapshots, not live monitoring.</strong> Each status shows
+            the date it was assessed. Situations change, especially in active
+            conflicts.
+          </li>
+          <li>
+            <strong>Check the original.</strong> Where an entry quotes or
+            paraphrases a legal text or court decision, treat the linked source
+            as the authority.
+          </li>
+          <li>
+            <strong>Map points are not boundaries.</strong> A marker is a
+            practical reference point. Many sites cover large areas or several
+            separate locations.
+          </li>
+          <li>
+            <strong>Documentation means public documentation.</strong> The{" "}
+            <Link href="/dpi" className="text-blue-700 hover:underline">
+              Digital Preservation Index
+            </Link>{" "}
+            reflects what could be found online, not what exists in private
+            archives.
+          </li>
+        </ul>
+        <p className="mt-3 leading-relaxed text-neutral-700">
+          Found a mistake? Please{" "}
+          <a
+            href="https://github.com/HarryDisley/HeritageWatch/issues"
+            className="text-blue-700 hover:underline"
+          >
+            report it on GitHub
+          </a>{" "}
+          so it can be corrected and the correction recorded.
         </p>
       </section>
 

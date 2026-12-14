@@ -13,8 +13,11 @@ import type { MapSite } from "./SiteMap";
 const SiteMap = dynamic(() => import("./SiteMap"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-[400px] w-full items-center justify-center rounded-lg border border-neutral-200 bg-neutral-50 text-sm text-neutral-500">
-      Loading map...
+    <div
+      role="status"
+      className="flex h-full w-full items-center justify-center bg-neutral-200 text-sm text-neutral-600"
+    >
+      Loading map…
     </div>
   ),
 });

@@ -22,7 +22,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }),
   ]);
 
-  const staticPages = ["", "/about", "/methodology", "/countries", "/casebook"].map(
+  const staticPages = ["", "/about", "/methodology", "/dpi", "/countries", "/casebook"].map(
     (path) => ({ url: `${SITE_URL}${path}` })
   );
 

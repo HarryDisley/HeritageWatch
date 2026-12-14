@@ -1,56 +1,66 @@
 "use client";
 
-// The navigation bar shown at the top of every page EXCEPT the map
-// homepage (which is full-screen and has its own menu drawer).
-// usePathname() tells us which page we are on, so the bar can hide itself
-// on "/" and mark the current section with aria-current for screen readers.
+// The top bar on every page, including the map home page.
+// Fixed height (h-14) so the home page can size the map exactly to the
+// space below it. On narrow screens the links scroll sideways inside the bar
+// instead of wrapping to a second row.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { STATUS_HEX } from "@/lib/display";
 
 const LINKS = [
-  { href: "/", label: "Heritage sites" },
+  { href: "/", label: "Sites" },
   { href: "/countries", label: "Countries" },
   { href: "/casebook", label: "Casebook" },
+  { href: "/dpi", label: "Digital Preservation" },
   { href: "/methodology", label: "Methodology" },
   { href: "/about", label: "About" },
 ];
 
 export default function SiteHeader() {
   const pathname = usePathname();
-  if (pathname === "/") return null;
 
   return (
-    <header className="border-b border-neutral-200 bg-white">
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-1 px-6 py-3">
-        <Link href="/" className="leading-tight">
-          <span className="block text-lg font-bold text-neutral-900">
-            Standing
-          </span>
-          <span className="block text-xs text-neutral-500">
-            Heritage sites, treaties and cases
-          </span>
+    <header className="sticky top-0 z-[2000] h-14 bg-[#0f302d] text-white">
+      <div className="mx-auto flex h-full max-w-6xl items-center gap-5 px-4 sm:px-6">
+        <Link
+          href="/"
+          className="shrink-0 font-serif text-2xl font-semibold tracking-tight text-white"
+          aria-label="Standing, home"
+        >
+          Standing
         </Link>
-        <nav aria-label="Main" className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        <nav
+          aria-label="Main"
+          className="-mr-4 flex min-w-0 flex-1 items-center gap-1 overflow-x-auto pr-4 text-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
           {LINKS.map(({ href, label }) => {
             const current =
-              href !== "/" &&
-              (pathname === href || pathname.startsWith(`${href}/`));
+              href === "/"
+                ? pathname === "/" || pathname.startsWith("/sites/")
+                : pathname === href || pathname.startsWith(`${href}/`);
             return (
               <Link
                 key={href}
                 href={href}
                 aria-current={current ? "page" : undefined}
-                className={
+                className={`shrink-0 rounded-md px-3 py-2 transition-colors ${
                   current
-                    ? "font-semibold text-neutral-900 underline underline-offset-4"
-                    : "text-blue-700 hover:underline"
-                }
+                    ? "bg-white font-medium text-[#0f302d]"
+                    : "text-white/80 hover:bg-white/10 hover:text-white"
+                }`}
               >
                 {label}
               </Link>
             );
           })}
         </nav>
+      </div>
+      {/* The four status colours as a signature stripe. */}
+      <div aria-hidden="true" className="absolute inset-x-0 bottom-0 flex h-[3px]">
+        {(Object.keys(STATUS_HEX) as (keyof typeof STATUS_HEX)[]).map((k) => (
+          <div key={k} className="flex-1" style={{ background: STATUS_HEX[k] }} />
+        ))}
       </div>
     </header>
   );
